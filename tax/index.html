@@ -61,8 +61,6 @@
 
   
 
-  td.location { font-weight: 600; }
-
   .type-tag {
     display: inline-flex;
     align-items: center;
@@ -86,17 +84,6 @@
   
 
   
-
-  
-
-  tr.location-subtotal td {
-    background: var(--ledger-green-soft);
-    color: var(--ledger-green);
-    font-weight: 600;
-    border-bottom: 2px solid var(--ink);
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
 
   
 
@@ -171,7 +158,6 @@
     <table id="obligations-table" style="display:none;">
       <thead>
         <tr>
-          <th>Location</th>
           <th>Type</th>
           <th>Filing</th>
           <th>Payee</th>
@@ -180,7 +166,7 @@
           <th></th>
         </tr>
       </thead>
-      <tbody id="obligations-body"></tbody>
+      <tbody id="obligations-body" class="by-location"></tbody>
     </table>
 
     <div class="empty-state" id="empty-state" style="display:none;">
@@ -192,6 +178,7 @@
 
 <script src="/shared/config.js"></script>
 <script src="/shared/messages.js"></script>
+<script src="/shared/groups.js"></script>
 <script>
   // Set this to your n8n Cloud instance's webhook base URL once
   // "Tax Obligations — CRUD API" is pasted in and activated.
@@ -264,6 +251,7 @@
       if (row.location !== lastLocation) {
         if (lastLocation !== null) bodyEl.appendChild(subtotalRow(lastLocation, activeTotal));
         tr.classList.add('location-start');
+        BBGroups.locationHead(bodyEl, row.location, 6);
         lastLocation = row.location;
         activeTotal = 0;
       }
@@ -271,15 +259,17 @@
 
       if (editingId === row.id) {
         tr.classList.add('editing');
-        tr.appendChild(editableCell('location', row, 'select', LOCATIONS));
-        tr.appendChild(editableCell('obligation_type', row, 'select', Object.keys(TYPE_LABELS)));
+        // The location picker sits in the first cell, since the header now shows the location. The row's own
+        // location is always a choice, so editing a row at a location that is off never moves it.
+        const typeCell = editableCell('obligation_type', row, 'select', Object.keys(TYPE_LABELS));
+        typeCell.prepend(editableCell('location', row, 'select', BBGroups.optionsWith(LOCATIONS, row.location)).firstChild);
+        tr.appendChild(typeCell);
         tr.appendChild(editableFilingCell(row));
         tr.appendChild(editableCell('payee', row, 'text'));
         tr.appendChild(editableCell('rate', row, 'rate'));
         tr.appendChild(editableActiveCell(row));
         tr.appendChild(editActionsCell(row));
       } else {
-        tr.appendChild(td('Location', row.location, 'location'));
         const typeTd = td('Type', '', '');
         const span = document.createElement('span');
         span.className = 'type-tag ' + row.obligation_type;
@@ -326,7 +316,7 @@
     tr.className = 'location-subtotal';
 
     const labelTd = document.createElement('td');
-    labelTd.colSpan = 4;
+    labelTd.colSpan = 3;
     labelTd.dataset.label = '';
     labelTd.innerHTML = '<strong>' + location + ' — combined tax rate (active only)</strong>';
 

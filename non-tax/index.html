@@ -86,15 +86,6 @@
 
   
 
-  tr.location-subtotal td {
-    background: var(--ledger-green-soft);
-    color: var(--ledger-green);
-    font-weight: 600;
-    border-bottom: 2px solid var(--ink);
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-
   .grand-total {
     display: none;
     justify-content: space-between;
@@ -115,12 +106,6 @@
     tbody td { display: flex; justify-content: space-between; gap: 1rem; border-bottom: none; padding: 0.5rem 1rem; }
     tbody td::before { content: attr(data-label); font-size: 0.72rem; text-transform: uppercase; color: var(--ink-soft); flex: none; }
     tbody td:empty { display: none; }
-    tbody tr.location-start td { border-top: none; }
-    tbody tr.location-start { border-top: 2px solid var(--ink); }
-    tr.location-subtotal { display: flex; justify-content: space-between; border-bottom: 2px solid var(--ink); }
-    tr.location-subtotal td { border-bottom: none; }
-    tr.location-subtotal td.amount::before { content: none; }
-    tr.location-subtotal td[colspan] { justify-content: space-between; }
     td.item, td.terms { text-align: right; }
     td.actions { justify-content: flex-end; flex-wrap: wrap; }
     td.actions::before { content: none; }
@@ -229,7 +214,7 @@
           <th></th>
         </tr>
       </thead>
-      <tbody id="obligations-body"></tbody>
+      <tbody id="obligations-body" class="by-location"></tbody>
     </table>
 
     <div class="grand-total" id="grand-total"><span>All active non-tax obligations</span><span class="amt" id="grand-total-amt"></span></div>
@@ -244,6 +229,7 @@
 
 <script src="/shared/config.js"></script>
 <script src="/shared/messages.js"></script>
+<script src="/shared/groups.js"></script>
 <script>
   // Single endpoint for everything: GET to read, POST with an
   // `operation` field ('create' | 'update' | 'delete') for all writes.
@@ -363,6 +349,7 @@
       if (group !== lastGroup) {
         if (lastGroup !== null) bodyEl.appendChild(subtotalRow(lastGroup, groupTotal));
         tr.classList.add('location-start');
+        BBGroups.locationHead(bodyEl, group, 5);
         lastGroup = group;
         groupTotal = 0;
       }
@@ -375,7 +362,7 @@
       title.className = 'title';
       title.textContent = row.title;
       itemTd.appendChild(title);
-      const subText = [group, row.payee].filter(Boolean).join(' · ');
+      const subText = row.payee || '';
       if (subText) {
         const sub = document.createElement('span');
         sub.className = 'sub';
